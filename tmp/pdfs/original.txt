@@ -1,0 +1,1242 @@
+      SUMMER INTERNSHIP REPORT
+                                    on
+  Multi-Class Farmland Anomaly Detection
+      Using RGB-NIR Aerial Imagery
+                    Duration: June, 2026 to August, 2026
+
+
+Under Supervision Of                  Submitted By:
+                                      NAME                NAME OF COLLEGE
+Ms. Chandni Kohli                     Kawaljeet Singh     USICT, GGSIPU
+Research Scholar                      Akshit Maheshwari   USICT, GGSIPU
+USICT GGSIPU                          Ansh Kumar Jha      USICT, GGSIPU
+                                      Harsh Pachauri      USICT, GGSIPU
+                                      Samarth Agrawal     USICT, GGSIPU
+
+
+
+
+AICTE IDEA Lab–Guru Gobind Singh Indraprastha University
+           E-Block, Guru Gobind Singh Indraprastha University
+                 Sector-16C, Dwarka, New Delhi - 110078
+
+                                July, 2026
+                             Declaration
+
+    We hereby declare that the project report titled “Multi-Class Farmland Anomaly
+Detection Using RGB-NIR Aerial Imagery” is entirely our own work and has not
+been submitted for any degree or diploma from this or any other institute for partial
+fulfillment of the requirements for the award of the degree of Bachelor of Technology
+(B.Tech).
+
+
+Submitted by:
+
+   • Kawaljeet Singh (06016401523)
+
+   • Akshit Maheshwari (04016401523)
+
+   • Ansh Kumar Jha (06616401523)
+
+   • Harsh Pachauri (03916401523)
+
+   • Samarth Agrawal (02616401523)
+
+
+
+
+                                         2
+                       Acknowledgement
+
+    We would like to express our sincere gratitude to our mentor, Ms. Chandni Kohli, for
+her invaluable support, encouragement, and expert guidance throughout the duration of
+this project. Her insights and constant motivation played a crucial role in the successful
+completion of this work.
+    We are also deeply thankful to Dr. Amit Prakash Singh, Chief Mentor, AICTE
+IDEA Lab, GGSIPU, for his visionary leadership and continued encouragement, which
+significantly shaped our learning and project direction.
+    We would also like to express our gratitude to AICTE IDEA Lab, Ground Floor,
+E-Block, Guru Gobind Singh Indraprastha University, Sector-16C, Dwarka, New Delhi –
+110078, for arranging the internship and providing us the opportunity to take part in it.
+The knowledge and experience we have gained during this time have been truly enriching.
+    Our heartfelt appreciation goes to the developers and contributors of open-source plat-
+forms like PyTorch, segmentation-models-pytorch, Albumentations, and Hugging Face,
+which served as the backbone of our implementation and experimentation.
+    We also thank all the individuals and institutions who contributed to the dataset used
+in this study.
+    Last but not least, we are grateful to our families and friends for their unwavering
+support and encouragement throughout the project.
+
+
+
+
+                                            3
+                                  Abstract
+
+    Precision agriculture increasingly depends on automated, large-scale monitoring of
+farmland to detect anomalies such as nutrient deficiency, water damage, weed infestation,
+and storm damage before they significantly affect crop yield. This project presents a deep
+learning-based semantic segmentation framework for the automatic detection and pixel-
+level classification of multiple farmland anomalies using RGB and Near-Infrared (NIR)
+aerial imagery from the Agriculture-Vision (2021) dataset. The proposed pipeline fuses
+RGB and NIR channels into a four-channel input representation, applies geometric and
+photometric data augmentation, and addresses the severe class imbalance inherent to
+real-world anomaly data through a weighted sampling strategy and a combined Dice and
+cross-entropy loss function.
+    Three pretrained encoder-decoder segmentation architectures were implemented and
+compared under an identical data pipeline: U-Net with an EfficientNet-B3 encoder,
+DeepLabV3+ with a ResNet-50 encoder, and PSPNet with a ResNet-50 encoder. Model
+performance was evaluated using an overlap-aware mean Intersection-over-Union (mIoU)
+metric suited to the dataset’s non-exclusive, multi-label annotations. Among the three
+architectures, DeepLabV3+ achieved the best validation performance with an mIoU of
+0.429, followed by U-Net (0.421) and PSPNet (0.358).
+    The results demonstrate that multispectral RGB-NIR fusion, combined with class-
+imbalance-aware training, enables reliable pixel-level localization of diverse farmland
+anomalies, offering a practical foundation for scalable, automated crop health monitoring
+in precision agriculture.
+
+Keywords: Precision Agriculture, Semantic Segmentation, Multispectral Imagery, RGB-
+NIR Fusion, Deep Learning, U-Net, DeepLabV3+, PSPNet, Class Imbalance.
+
+
+
+
+                                            4
+Contents
+
+1 Introduction                                                                            9
+  1.1 The Convergence of Deep Learning and Precision Agriculture . . . . . . .            9
+  1.2 Problem Statement: Multi-Class Farmland Anomaly Segmentation . . . .                9
+  1.3 Project Objectives and Contributions . . . . . . . . . . . . . . . . . . . .       10
+  1.4 Organization of the Report . . . . . . . . . . . . . . . . . . . . . . . . . .     11
+
+2 Literature Survey                                                                      12
+  2.1 Overview . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   12
+  2.2 Conventional and Index-Based Approaches to Farm Monitoring . . . . .               12
+  2.3 Deep Learning Approaches for Agricultural Semantic Segmentation . . .              13
+  2.4 Model Architectures Used . . . . . . . . . . . . . . . . . . . . . . . . . .       13
+       2.4.1 U-Net . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     13
+       2.4.2 Pyramid Scene Parsing Network (PSPNet) . . . . . . . . . . . . .            13
+       2.4.3 DeepLabV3+ . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        14
+  2.5 Loss Functions for Class-Imbalanced Segmentation . . . . . . . . . . . .           14
+  2.6 Tools and Frameworks . . . . . . . . . . . . . . . . . . . . . . . . . . . .       14
+  2.7 Comparative Summary of Related Work . . . . . . . . . . . . . . . . . .            15
+  2.8 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      16
+
+3 Research Methodology                                                                   17
+  3.1 Overall Pipeline . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   17
+  3.2 Dataset Preparation . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      18
+  3.3 Data Preprocessing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     18
+      3.3.1 Multispectral Fusion . . . . . . . . . . . . . . . . . . . . . . . . .       18
+      3.3.2 Validity Masking . . . . . . . . . . . . . . . . . . . . . . . . . . .       18
+      3.3.3 Target Construction under Label Overlap . . . . . . . . . . . . .            19
+      3.3.4 Tensor Conversion and Normalization . . . . . . . . . . . . . . . .          19
+  3.4 Data Augmentation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      19
+  3.5 Class Imbalance Handling . . . . . . . . . . . . . . . . . . . . . . . . . .       19
+      3.5.1 Weighted Sampling . . . . . . . . . . . . . . . . . . . . . . . . . .        20
+      3.5.2 Stratified Validation Split . . . . . . . . . . . . . . . . . . . . . .      20
+  3.6 Model Architecture . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     20
+      3.6.1 Four-Channel Input Adaptation . . . . . . . . . . . . . . . . . . .          20
+      3.6.2 U-Net with EfficientNet-B3 Encoder (Baseline) . . . . . . . . . .            21
+      3.6.3 DeepLabV3+ with ResNet-50 Encoder . . . . . . . . . . . . . . .              21
+      3.6.4 PSPNet with ResNet-50 Encoder . . . . . . . . . . . . . . . . . .            21
+  3.7 Feature Extraction and Forward Propagation . . . . . . . . . . . . . . . .         21
+  3.8 Loss Function . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    22
+      3.8.1 Masked Cross-Entropy Loss . . . . . . . . . . . . . . . . . . . . .          22
+
+
+                                             5
+        3.8.2 Masked Dice Loss . . . . . . . . . . . . . . . . . . . . . . . . . . .     22
+        3.8.3 Combined Objective . . . . . . . . . . . . . . . . . . . . . . . . .       22
+   3.9 Training Strategy and Optimization . . . . . . . . . . . . . . . . . . . . .      22
+        3.9.1 Optimizer and Learning-Rate Schedule . . . . . . . . . . . . . . .         22
+        3.9.2 Mixed-Precision Training . . . . . . . . . . . . . . . . . . . . . . .     23
+        3.9.3 Checkpointing . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    23
+   3.10 Hyperparameter Configuration . . . . . . . . . . . . . . . . . . . . . . . .     23
+   3.11 Validation Strategy and Evaluation Metric . . . . . . . . . . . . . . . . .      24
+   3.12 Inference Pipeline and Anomaly Map Generation . . . . . . . . . . . . .          24
+   3.13 Algorithm Workflow . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     24
+
+4 Results                                                                                26
+  4.1 Performance Comparison . . . . . . . . . . . . . . . . . . . . . . . . . . .       26
+  4.2 Per-Class Performance . . . . . . . . . . . . . . . . . . . . . . . . . . . .      27
+  4.3 Training Performance Visualization . . . . . . . . . . . . . . . . . . . . .       28
+  4.4 Prediction Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    28
+      4.4.1 Qualitative Error Analysis . . . . . . . . . . . . . . . . . . . . . .       28
+      4.4.2 Visual Inspection of Predictions . . . . . . . . . . . . . . . . . . .       29
+
+5 Conclusion                                                                             30
+  5.1 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      30
+  5.2 Findings . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   30
+  5.3 Limitations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    30
+  5.4 Future Work . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    31
+  5.5 Conclusion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   31
+
+
+
+
+                                             6
+List of Figures
+
+ 3.1   Overall proposed methodology for multi-class farmland anomaly detection
+       from RGB-NIR aerial imagery, spanning dataset preparation, multispec-
+       tral fusion, augmentation, class-imbalance handling, model training, and
+       evaluation. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   17
+
+ 4.1   Validation mIoU Comparison Across Segmentation Architectures . . . . .          27
+ 4.2   DeepLabV3+: training log excerpt showing per-epoch loss and validation
+       mIoU, and the per-class IoU breakdown at the best checkpoint (epoch 12) 28
+ 4.3   Representative validation prediction showing correct localization of double plant
+       and planter skip, alongside a spurious endrow over-prediction not present
+       in the ground truth . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 29
+ 4.4   Original RGB image, ground truth, and predicted segmentation map for a
+       validation tile containing a planter skip anomaly . . . . . . . . . . . .       29
+
+
+
+
+                                             7
+List of Tables
+
+ 2.1   Overview of key related work in multispectral farmland segmentation and
+       imbalanced-segmentation loss design . . . . . . . . . . . . . . . . . . . .      15
+
+ 3.1   Training hyperparameter configuration . . . . . . . . . . . . . . . . . . .      23
+
+ 4.1   Performance comparison of segmentation architectures on farmland anomaly
+       detection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 26
+ 4.2   Per-class IoU for the best model (DeepLabV3+) . . . . . . . . . . .               27
+
+
+
+
+                                           8
+Introduction
+
+1.1     The Convergence of Deep Learning and Preci-
+        sion Agriculture
+Agriculture has undergone a significant technological transformation with the adoption
+of remote sensing, unmanned aerial vehicles (UAVs), satellite imaging, and Artificial In-
+telligence (AI). These technologies enable farmers and agricultural researchers to monitor
+large-scale farmland efficiently, detect crop health issues at an early stage, and optimize
+resource utilization. In particular, Deep Learning has emerged as a powerful tool for an-
+alyzing high-resolution aerial imagery, allowing automatic detection of complex patterns
+that are difficult to identify through manual inspection.
+    Among various computer vision tasks, semantic segmentation has become increasingly
+important in precision agriculture. Unlike image classification, which assigns a single
+label to an entire image, semantic segmentation predicts a class label for every pixel in
+an image, thereby providing detailed spatial information about different regions. This
+fine-grained understanding is essential for identifying agricultural anomalies such as weed
+infestations, nutrient deficiencies, standing water, dry patches, planter skips, and storm
+damage.
+    Recent advances in Convolutional Neural Networks (CNNs) and Transformer-based
+architectures have significantly improved segmentation accuracy. Models such as U-Net,
+DeepLabV3+, PSPNet, and SegFormer are capable of learning complex spatial relation-
+ships while preserving fine image details. Furthermore, the availability of multi-spectral
+imagery, particularly the combination of RGB and Near-Infrared (NIR) channels, pro-
+vides richer information about vegetation health, enabling more reliable anomaly detec-
+tion than conventional RGB images alone.
+
+
+1.2     Problem Statement: Multi-Class Farmland Anomaly
+        Segmentation
+Monitoring agricultural fields through manual inspection is labor-intensive, time-consuming,
+and often impractical for large farms. Important anomalies such as weed clusters, nu-
+trient deficiencies, water accumulation, and storm damage may remain undetected until
+they significantly affect crop productivity. Early detection of these anomalies is therefore
+essential for precision farming and sustainable agricultural management.
+    The Agriculture-Vision 2021 dataset provides high-resolution RGB and Near-Infrared
+imagery along with pixel-level annotations for multiple farmland anomalies. However,
+
+                                            9
+several challenges make this task difficult. The dataset exhibits severe class imbalance,
+overlapping anomaly regions, variations in illumination and crop appearance, and large
+differences in anomaly size. These factors reduce the effectiveness of traditional image
+processing techniques and require robust deep learning models capable of learning com-
+plex spatial features.
+    This project addresses the following research problem:
+    ”Can modern semantic segmentation architectures accurately identify and classify
+multiple farmland anomalies from aerial RGB and Near-Infrared imagery while effec-
+tively handling class imbalance and overlapping annotations?”
+    To address this problem, the proposed system develops a complete semantic segmen-
+tation pipeline consisting of data preprocessing, augmentation, class imbalance handling,
+advanced deep learning architectures, customized loss functions, and quantitative perfor-
+mance evaluation.
+
+
+1.3     Project Objectives and Contributions
+The primary objective of this project is to develop an intelligent deep learning framework
+for automatic multi-class farmland anomaly segmentation using aerial imagery.
+    The specific objectives are:
+
+  1. To preprocess RGB and Near-Infrared images and generate suitable input tensors
+     for semantic segmentation.
+  2. To develop an efficient data loading pipeline capable of handling the Agriculture-
+     Vision 2021 dataset.
+  3. To implement data augmentation techniques for improving model generalization
+     and reducing overfitting.
+  4. To address class imbalance through weighted sampling strategies and appropriate
+     loss functions.
+  5. To implement and compare multiple state-of-the-art semantic segmentation archi-
+     tectures namely U-Net, DeepLabV3+, and PSPNet.
+  6. To evaluate model performance using the official mean Intersection over Union
+     (mIoU) metric and perform comparative analysis of different architectures.
+
+   The major contributions of this project include:
+
+   • Development of a complete semantic segmentation pipeline for farmland anomaly
+     detection.
+   • Integration of RGB and Near-Infrared imagery for improved vegetation analysis.
+   • Implementation of multiple state-of-the-art CNN-based segmentation models.
+   • Design of an efficient preprocessing, augmentation, and class imbalance handling
+     framework.
+   • Comprehensive experimental comparison of different segmentation architectures us-
+     ing standardized evaluation metrics.
+
+                                           10
+1.4     Organization of the Report
+The remainder of this report is organized as follows.
+    Chapter 2 presents the literature survey covering precision agriculture, remote sensing,
+semantic segmentation, convolutional neural networks, Transformer-based vision models,
+and recent advances in agricultural image analysis.
+    Chapter 3 describes the proposed methodology, including the Agriculture-Vision 2021
+dataset, preprocessing pipeline, augmentation techniques, class imbalance handling, model
+architectures, loss functions, training strategy, and evaluation methodology.
+    Chapter 4 presents the experimental results, comparative performance analysis of dif-
+ferent semantic segmentation models, visualization of prediction outputs, and discussion
+of the obtained results.
+    Finally, Chapter 5 concludes the report by summarizing the major findings, discussing
+current limitations of the proposed system, and suggesting future research directions for
+automatic farmland anomaly detection using deep learning.
+
+
+
+
+                                            11
+Literature Survey
+
+2.1      Overview
+Precision agriculture increasingly relies on remote sensing and computer vision to monitor
+field health at scale, since manual scouting cannot keep pace with the size and hetero-
+geneity of modern farmland. Deep learning-based semantic segmentation has emerged as
+the preferred tool for this task because it produces a pixel-level anomaly map rather than
+a single coarse label for an entire image, allowing precise localization of issues such as nu-
+trient deficiency, water damage, and weed infestation within a field. This chapter reviews
+the literature that motivates and informs the present work: the datasets that established
+multispectral farmland analysis as a research problem, the semantic segmentation archi-
+tectures evaluated in this project, and the loss-function and sampling strategies used to
+address the severe class imbalance that characterizes real agricultural anomaly data.
+
+
+2.2      Conventional and Index-Based Approaches to Farm
+         Monitoring
+Historically, farm health assessment relied on manual field walks and expert visual in-
+spection, later supplemented by simple spectral indices such as the Normalized Difference
+Vegetation Index (NDVI), computed from the red and near-infrared (NIR) reflectance
+bands to approximate plant vigour at a point or plot. While useful for coarse, farm-
+level health summaries, such index-based methods reduce each pixel to a single scalar
+value and cannot, by themselves, distinguish between different causes of stress, for exam-
+ple separating drydown from nutrient deficiency or storm damage, nor do they improve
+automatically as more data becomes available. Kamilaris and Prenafeta-Boldú [22] doc-
+ument this transition in their survey of deep learning applications in agriculture, showing
+that convolutional neural networks consistently outperform classical index-thresholding
+and hand-crafted feature approaches across tasks such as disease detection, crop classifica-
+tion, and yield estimation, primarily because they learn discriminative spatial and spectral
+patterns directly from raw imagery rather than relying on a single hand-engineered ra-
+tio. This motivates the shift, adopted in the present work, from scalar vegetation indices
+toward learned, multi-class, pixel-wise segmentation of anomaly patterns.
+
+
+
+
+                                             12
+2.3     Deep Learning Approaches for Agricultural Se-
+        mantic Segmentation
+The central resource enabling data-driven farmland anomaly detection is the Agriculture-
+Vision dataset introduced by Chiu et al. [14]. The dataset comprises tens of thousands of
+aerial farmland image patches captured with paired RGB and near-infrared (NIR) chan-
+nels across multiple growing seasons, annotated with nine field-level anomaly patterns:
+double plant, drydown, endrow, nutrient deficiency, planter skip, storm damage, water,
+waterway, and weed cluster. Chiu et al. benchmark several semantic segmentation base-
+lines on this data and show that fusing the NIR channel with RGB imagery consistently
+improves anomaly localization over RGB-only models, since several stress patterns alter
+near-infrared reflectance before they become visible in the visible spectrum. The present
+work adopts this same dataset and the same four-channel (R, G, B, NIR) fusion strategy.
+    Beyond this dataset paper, the broader survey by Kamilaris and Prenafeta-Boldú [22]
+situates agricultural segmentation within the wider deep learning literature, observing
+that most successful systems repurpose encoder-decoder segmentation networks originally
+developed for urban-scene or medical-image segmentation, initialized with ImageNet-
+pretrained weights and fine-tuned on domain-specific imagery. More recently, transformer-
+based segmentation heads such as SegFormer [23] have been proposed as lighter-weight
+alternatives to purely convolutional decoders; this direction was considered during the
+initial planning of the present project and remains a natural extension for future bench-
+marking.
+
+
+2.4     Model Architectures Used
+Three convolutional encoder-decoder architectures were selected for empirical compari-
+son in this study, spanning a lightweight compound-scaled encoder and two contrasting
+decoder philosophies: pyramid context pooling, and atrous spatial pyramid pooling with
+a lightweight decoder.
+
+2.4.1    U-Net
+U-Net, originally proposed by Ronneberger et al. [15] for biomedical image segmenta-
+tion, uses a symmetric encoder-decoder structure with skip connections that concatenate
+encoder feature maps directly into the decoder, preserving fine spatial detail that would
+otherwise be lost during downsampling. This property makes it well suited to segmenting
+thin or irregularly shaped regions such as waterways and endrows. In this project, the
+U-Net decoder was paired with an EfficientNet-B3 [19] encoder pretrained on ImageNet,
+and this configuration served as the primary, best-performing model.
+
+2.4.2    Pyramid Scene Parsing Network (PSPNet)
+PSPNet, introduced by Zhao et al. [16], augments a convolutional backbone with a pyra-
+mid pooling module that aggregates context at multiple grid scales before upsampling, al-
+lowing the network to reconcile local anomaly texture with the broader field-level context
+surrounding it. In this study, PSPNet was instantiated with a ResNet-50 [18] encoder.
+
+
+
+                                           13
+2.4.3     DeepLabV3+
+DeepLabV3+, proposed by Chen et al. [17], combines atrous (dilated) spatial pyramid
+pooling with a lightweight decoder module that refines segmentation boundaries. It
+is widely used in remote-sensing segmentation because atrous convolutions enlarge the
+receptive field without reducing spatial resolution, which is valuable for wide-area aerial
+imagery. A DeepLabV3+ model with a ResNet-50 [18] encoder was implemented as a
+second comparative architecture in this work.
+    All three architectures were adapted for four-channel (RGB+NIR) input by expanding
+the first convolutional layer of the pretrained encoder: the original three-channel weights
+were copied unchanged, and the additional NIR channel was initialized as the channel-
+wise mean of the pretrained RGB filters, a common technique for extending pretrained
+networks to non-RGB modalities without discarding ImageNet initialization.
+
+
+2.5      Loss Functions for Class-Imbalanced Segmenta-
+         tion
+Agricultural anomaly datasets are, by nature, extremely imbalanced: common patterns
+such as drydown can cover a large share of annotated pixels, whereas rare but opera-
+tionally important patterns such as storm damage may appear in only a handful of im-
+ages. Standard pixel-wise cross-entropy loss is known to be dominated by majority classes
+under such conditions, effectively suppressing the learning signal from rare classes. Two
+remedies are established in the segmentation literature. Milletari et al. [20] introduced
+the Dice loss, which directly optimizes the region-overlap (Dice coefficient) between pre-
+dicted and ground-truth masks rather than independent per-pixel likelihood, giving rare
+foreground classes a gradient signal proportional to their own region size rather than
+their frequency in the dataset. Lin et al. [21] proposed the Focal loss as an alternative,
+which down-weights the contribution of well-classified, easy pixels so that training focuses
+on harder, minority-class pixels. In this project, a combined loss consisting of masked
+cross-entropy and masked Dice loss, weighted equally, was used together with a rare-class-
+aware validation split and a weighted random sampler that oversamples training patches
+containing rare patterns such as storm damage and planter skip, ensuring that infrequent
+anomaly types are neither absent from validation nor drowned out during training.
+
+
+2.6      Tools and Frameworks
+This project also utilized:
+   • PyTorch [25]: for building and training all segmentation models.
+   • Segmentation Models PyTorch [26]: for standardized encoder-decoder imple-
+     mentations (U-Net, PSPNet, DeepLabV3+) with interchangeable pretrained en-
+     coders.
+   • Albumentations [24]: for fast, segmentation-aware geometric and photometric
+     augmentation with synchronized image-mask transforms.
+   • Hugging Face Hub: for downloading and distributing the Agriculture-Vision
+     dataset archive.
+
+                                            14
+2.7      Comparative Summary of Related Work
+
+Ref. Year Methodology                    Dataset               Outcome                Limitations
+ [14]   2020   Benchmarked FCN/U-        Agriculture-          Established that       Benchmarks lim-
+               Net/DeepLab     base-     Vision     (94,986    RGB+NIR       fu-      ited to a few
+               lines on a 4-channel      aerial   farmland     sion outperforms       baseline     archi-
+               RGB+NIR         aerial    patches)              RGB-only base-         tectures;    severe
+               anomaly dataset                                 lines for anomaly      class imbalance
+                                                               segmentation           and label overlap
+                                                                                      left largely unad-
+                                                                                      dressed
+ [15]   2015   Symmetric    encoder- ISBI cell-tracking        Outperformed           Designed        for
+               decoder CNN with microscopy          im-        prior      sliding-    small, near single-
+               skip      connections ages                      window CNNs on         object biomedical
+               between correspond-                             biomedical     seg-    images;         no
+               ing encoder/decoder                             mentation using        provision for mul-
+               stages                                          very few training      tispectral input
+                                                               images                 or      multi-class
+                                                                                      imbalance
+ [16]   2017   Pyramid pooling mod- Cityscapes,    State-of-the-art                   Increases    com-
+               ule aggregating global ADE20K, PAS- mIoU on multiple                   putational cost;
+               and sub-region context CAL VOC 2012 scene-parsing                      not evaluated on
+               before upsampling                   benchmarks       at                aerial or multi-
+                                                   the time of publi-                 spectral imagery
+                                                   cation
+ [17]   2018   Atrous spatial pyra- PASCAL       VOC           Improved bound-        Targets    urban-
+               mid pooling combined 2012, Cityscapes           ary accuracy over      scene        RGB
+               with a lightweight de-                          DeepLabV3 while        imagery;    needs
+               coder for boundary re-                          remaining compu-       backbone/input-
+               finement                                        tationally efficient   channel     adap-
+                                                                                      tation for aerial
+                                                                                      multispectral use
+ [20]   2016   Volumetric        FCN PROMISE12     Directly optimiz-                  Formulated      for
+               trained with a Dice- prostate   MRI ing Dice overlap                   binary,     single-
+               coefficient-based loss volumes      improved      seg-                 structure       3D
+               instead     of   cross-             mentation       of                 segmentation;
+               entropy                             small foreground                   requires extension
+                                                   structures under                   for multi-class 2D
+                                                   severe imbalance                   imagery
+ [22]   2018   Systematic survey of      Multiple      (crop   CNN-based meth-        Predates
+               approximately 40 deep     classification,       ods consistently       large-scale
+               learning studies across   disease/weed          outperformed           segmentation-
+               agricultural tasks        detection, yield      classical machine-     specific      agri-
+                                         estimation)           learning      and      cultural    bench-
+                                                               index-based base-      marks such as
+                                                               lines                  Agriculture-
+                                                                                      Vision
+
+Table 2.1: Overview of key related work in multispectral farmland segmentation and
+imbalanced-segmentation loss design     15
+2.8     Summary
+The reviewed literature establishes three points that directly shape the present work.
+First, multispectral RGB-NIR fusion measurably improves the detectability of agricul-
+tural anomalies over RGB-only imagery, as shown on the Agriculture-Vision bench-
+mark [14]. Second, no single encoder-decoder segmentation architecture is uniformly best:
+U-Net’s skip connections [15], PSPNet’s pyramid context pooling [16], and DeepLabV3+’s
+atrous pyramid pooling with a boundary-refining decoder [17] each offer different trade-
+offs between fine detail and global context, motivating direct empirical comparison rather
+than committing to a single architecture a priori. Third, naive pixel-wise cross-entropy
+is inadequate under the heavy class imbalance typical of agricultural anomaly data,
+motivating region-overlap losses such as Dice loss [20] and rare-class-aware sampling.
+Guided by this literature, the present work implements and empirically compares U-Net
+(EfficientNet-B3 encoder), PSPNet (ResNet-50 encoder), and DeepLabV3+ (ResNet-50
+encoder) on the Agriculture-Vision dataset using four-channel RGB-NIR fusion, a com-
+bined Dice and cross-entropy loss, and rare-class-aware sampling, evaluated using mean
+Intersection-over-Union (mIoU), consistent with the practice established in the reviewed
+literature.
+
+
+
+
+                                           16
+Research Methodology
+
+This section describes the end-to-end methodology adopted for multi-class farmland
+anomaly detection from RGB-NIR aerial imagery. The proposed framework formulates
+anomaly detection as a dense, per-pixel multi-class semantic segmentation problem, in
+which every pixel of an input farmland tile is assigned to one of nine anomaly cate-
+gories or to a background (non-anomalous) class. The methodology encompasses dataset
+preparation, multispectral preprocessing, data augmentation, class-imbalance mitigation,
+comparative segmentation architectures, a composite loss formulation, a mixed-precision
+training strategy, an overlap-aware evaluation protocol, and an inference pipeline for
+generating dense anomaly maps.
+
+
+3.1      Overall Pipeline
+The overall pipeline, illustrated in Fig. 3.1, consists of six principal stages: (i) acquisition
+and subsetting of the Agriculture-Vision dataset; (ii) construction of a four-channel RGB-
+NIR representation together with boundary- and sensor-validity-aware target masks; (iii)
+spatial and photometric data augmentation; (iv) class-imbalance-aware sampling and
+stratified validation splitting; (v) supervised training of pretrained encoder-decoder seg-
+mentation backbones under a composite cross-entropy–Dice objective; and (vi) inference
+and overlap-aware quantitative evaluation. Each stage is designed to be architecture-
+agnostic, so that multiple segmentation backbones can be benchmarked under an iden-
+tical data pipeline, loss function, and evaluation protocol, ensuring a fair comparative
+study.
+
+      (i) Agriculture-Vision       (ii) 4-channel RGB-NIR             (iii) Spatial &
+        dataset acquisition           fusion + boundary/               photometric
+           & subsetting                  validity masks               augmentation
+
+
+
+
+   (iv) Class-imbalance-aware              (v) Training                 (vi) Inference +
+      sampling + stratified           (U-Net / DeepLabV3+ /              overlap-aware
+         validation split              PSPNet, Dice+CE loss)            mIoU evaluation
+
+Figure 3.1: Overall proposed methodology for multi-class farmland anomaly detection
+from RGB-NIR aerial imagery, spanning dataset preparation, multispectral fusion, aug-
+mentation, class-imbalance handling, model training, and evaluation.
+
+                                              17
+3.2     Dataset Preparation
+The proposed framework is trained and evaluated on the Agriculture-Vision (2021) dataset,
+obtained from the shi-labs/Agriculture-Vision repository hosted on Hugging Face.
+For every farmland tile, the dataset provides an RGB image, a corresponding near-
+infrared (NIR) image, a farmland boundary map, a sensor-validity mask, and a set of
+per-class binary annotation masks. Unlike single-label segmentation benchmarks, ground-
+truth annotations in this dataset are non-exclusive: a given pixel may simultaneously be-
+long to more than one anomaly category (e.g., weed cluster overlapping with drydown),
+and each category is therefore stored as an independent binary mask rather than a single
+combined label map.
+    Nine anomaly categories are considered, namely drydown, nutrient deficiency, weed cluster,
+water, double plant, waterway, endrow, planter skip, and storm damage, in addition to a
+background class denoting normal farmland. An exploratory pixel-distribution analysis
+over a sampled subset of the dataset confirmed a pronounced long-tailed class distribution,
+with drydown, nutrient deficiency, and weed cluster jointly accounting for approximately
+85% of annotated anomaly pixels, while storm damage and planter skip together occupy
+less than 2% of annotated pixels and are present in only a small fraction of sampled tiles.
+This imbalance directly motivates the class-imbalance mitigation strategy described in
+Section 3.5.
+    Owing to the scale of the raw archive, only the training and validation partitions of the
+dataset are extracted. To constrain training time while preserving statistical representa-
+tiveness, a fixed-size, reproducible subset of 20,000 images is drawn from the extracted
+training pool using a deterministic pseudo-random shuffle (seed fixed at 42), ensuring
+that dataset composition is identical across repeated experiments.
+
+
+3.3     Data Preprocessing
+Preprocessing is implemented through a custom Dataset abstraction that assembles, for
+every sample, a multispectral input tensor and its corresponding dense target.
+
+3.3.1    Multispectral Fusion
+Each RGB image Irgb ∈ RH×W ×3 is channel-stacked with its co-registered single-channel
+NIR image Inir ∈ RH×W to form a four-channel input tensor:
+                            I = Irgb ∥ Inir ∈ RH×W ×4 ,
+                                          
+                                                                                  (3.1)
+where ∥ denotes concatenation along the channel axis. This fusion allows the network to
+jointly exploit visible-spectrum appearance cues and near-infrared reflectance, the latter
+being particularly informative for vegetation stress and moisture-related anomalies that
+are weakly discriminable in the RGB domain alone.
+
+3.3.2    Validity Masking
+A binary validity mask V is constructed as the logical conjunction of the farmland bound-
+ary map B and the sensor-validity map S:
+                    V (u, v) = B(u, v) ∧ S(u, v),    V (u, v) ∈ {0, 1},              (3.2)
+
+                                            18
+where (u, v) indexes spatial pixel location. V restricts both loss computation and evalu-
+ation to pixels that lie within actual farmland and are not corrupted by sensor artifacts.
+
+3.3.3     Target Construction under Label Overlap
+Since the network produces a single categorical prediction per pixel via softmax, the per-
+class binary masks must be merged into one integer-valued label map Y ∈ {0, . . . , K −
+1}H×W , where K = 10 (nine anomaly classes plus background). Overlaps are resolved
+using a fixed class-priority ordering P = (p1 , . . . , pK−1 ), in which rarer classes are assigned
+higher priority:
+
+        Y (u, v) = pj   if Mpj (u, v) = 1 for the largest-index j satisfying this,           (3.3)
+
+where Mc is the binary mask for class c. Iterating the priority list from the most common
+to the rarest class and overwriting the label at each step ensures that, at any overlapping
+pixel, the rarer, higher-priority class is retained in the final target, preventing frequent
+classes from suppressing infrequent ones during supervision.
+
+3.3.4     Tensor Conversion and Normalization
+The fused image is transposed from height–width–channel to channel–height–width or-
+dering and normalized to the unit interval:
+                                transpose(I)
+                           I˜ =              ,        I˜ ∈ [0, 1]4×H×W .                     (3.4)
+                                    255
+The label map Y and validity mask V are cast to integer and floating-point tensors,
+respectively, for downstream use in the loss function.
+
+
+3.4      Data Augmentation
+To improve generalization and reduce overfitting on a limited-size training subset, an
+augmentation pipeline is applied at training time using the albumentations library,
+jointly transforming the input image, the label map, and the validity mask so that spatial
+correspondence is preserved. The augmentation pipeline comprises: (i) random spatial
+cropping of 320 × 320 patches from the original 512 × 512 tiles, adopted to reduce per-
+epoch training time while retaining sufficient spatial context; (ii) horizontal and vertical
+flipping; (iii) random 90◦ rotation; (iv) combined shift, scale, and rotation perturbation
+(shift limit 0.05, scale limit 0.1, rotation limit 15◦ ); (v) random brightness and contrast
+jitter (limit 0.15 each); and (vi) additive Gaussian noise with variance sampled from
+[5, 20]. Geometric transforms are applied identically and synchronously to the image,
+the label map, and the validity mask through a shared transform target declaration,
+which is essential to preserve pixel-level alignment between the augmented input and its
+supervision signal.
+
+
+3.5      Class Imbalance Handling
+Given the pronounced long-tailed distribution of anomaly categories identified in the
+exploratory analysis (Section 3.2), two complementary mitigation strategies are employed.
+
+                                                 19
+3.5.1     Weighted Sampling
+A per-image sampling weight wi is assigned according to whether the image contains rare
+anomaly classes, using empirically defined class weights (e.g., 5.0 for storm damage, 4.5
+for planter skip, 3.0 for endrow, waterway, double plant, and water, and near-unity weights
+for the dominant classes). These weights parameterize a WeightedRandomSampler, which
+draws training samples with replacement according to
+                                                    wi
+                                    P (sample i) = PN              ,                    (3.5)
+                                                         j=1 wj
+
+so that tiles containing under-represented anomaly categories are presented to the network
+substantially more often than under uniform random sampling.
+
+3.5.2     Stratified Validation Split
+To guarantee that every anomaly category, including the rarest ones, receives a statisti-
+cally meaningful validation score, images known to contain rare classes (storm damage,
+planter skip) are forcibly allocated to the validation partition prior to the random split
+of the remaining data. This prevents undefined (not-a-number) per-class Intersection-
+over-Union (IoU) scores that would otherwise arise from a purely random split omitting
+rare-class examples entirely.
+
+
+3.6      Model Architecture
+To satisfy the objective of a comparative architectural benchmark, the proposed frame-
+work evaluates three dense-prediction architectures under an identical data pipeline, loss
+function, and evaluation protocol. All architectures follow an encoder–decoder paradigm
+in which the encoder progressively extracts abstract, spatially coarsened feature repre-
+sentations and the decoder reconstructs a full-resolution, per-pixel class-probability map.
+A transformer-based architecture (SegFormer) was considered during initial planning but
+was not included in the final comparison within the project timeline; it is discussed as a
+direction for future work in Chapter 5.
+
+3.6.1     Four-Channel Input Adaptation
+Because all encoder backbones are pretrained on the three-channel ImageNet corpus, the
+first convolutional layer of each backbone, with pretrained weight tensor W ∈ RCout ×3×k×k ,
+is expanded to accept the four-channel RGB-NIR input. A new weight tensor W ′ ∈
+RCout ×4×k×k is constructed as
+                                                                       3
+                         ′                            ′          1X
+                       W:,0:3,:,: = W:,0:3,:,: ,    W:,3,:,: =         W:,c,:,: ,       (3.6)
+                                                                 3 c=1
+
+i.e., the pretrained RGB filters are copied unchanged, and the additional NIR-channel
+filter is initialized as the channel-wise mean of the pretrained RGB filters. This preserves
+the pretrained visual priors while providing a principled initialization for the new spectral
+input.
+
+
+                                                   20
+3.6.2     U-Net with EfficientNet-B3 Encoder (Baseline)
+The baseline model employs a U-Net decoder over an EfficientNet-B3 encoder pretrained
+on ImageNet. Encoder features at multiple spatial resolutions are propagated to the
+corresponding decoder stage via skip connections, allowing fine-grained spatial detail,
+required for thin or small anomalies such as waterway or planter skip, to bypass the
+bottleneck of the network.
+
+3.6.3     DeepLabV3+ with ResNet-50 Encoder
+The second architecture augments a ResNet-50 encoder with an Atrous Spatial Pyramid
+Pooling (ASPP) module. ASPP applies several parallel dilated (atrous) convolutions
+with distinct dilation rates r ∈ {1, 6, 12, 18} together with an image-level global-average-
+pooling branch, and fuses the resulting multi-scale feature responses:
+                                                                    
+                     FASPP = Concat {Convr (Fenc )}r , GAP(Fenc ) ,                    (3.7)
+
+where Fenc denotes the encoder feature map. This multi-scale context aggregation is
+intended to accommodate the substantial variation in anomaly extent, ranging from
+small, localized storm damage patches to broad drydown regions. An EfficientNet-B3
+encoder was initially evaluated for this configuration but produced a spatial-resolution
+mismatch between the ASPP-upsampled feature map and the decoder path, attributable
+to EfficientNet’s internal padding scheme; the encoder was consequently replaced with
+ResNet-50, which exhibits compatible padding behavior under this architecture.
+
+3.6.4     PSPNet with ResNet-50 Encoder
+The third architecture, Pyramid Scene Parsing Network (PSPNet), pools the encoder
+feature map at multiple grid resolutions (e.g., 1 × 1, 2 × 2, 3 × 3, 6 × 6), independently
+convolves each pooled representation, upsamples them to a common resolution, and con-
+catenates them with the original feature map. This constitutes an alternative multi-scale
+context aggregation strategy to the dilated-convolution approach of DeepLabV3+.
+
+
+3.7      Feature Extraction and Forward Propagation
+For an input tensor I˜ ∈ R4×H×W , the encoder produces a hierarchy of feature maps
+{F1 , F2 , . . . , FL } at progressively coarser spatial resolutions and higher channel dimen-
+sionality. The decoder consumes this hierarchy, together with skip connections where
+applicable, to produce a dense logit tensor
+                                          ˜ ∈ RK×H×W ,
+                                  Z = fθ (I)                                            (3.8)
+
+where fθ denotes the full segmentation network parameterized by θ, and K is the num-
+ber of classes. A per-pixel class-probability distribution is obtained via a channel-wise
+softmax:
+                                  exp(Zk (u, v))
+                   Pk (u, v) = PK                      , k = 1, . . . , K.          (3.9)
+                                 k′ =1 exp(Zk′ (u, v))
+
+
+
+
+                                             21
+3.8      Loss Function
+Model parameters are optimized under a composite objective that combines a validity-
+masked cross-entropy term and a validity-masked Dice term, so as to jointly promote
+pixel-wise classification accuracy and region-level overlap quality under severe class im-
+balance.
+
+3.8.1     Masked Cross-Entropy Loss
+The per-pixel cross-entropy is computed without reduction and subsequently masked and
+normalized by the number of valid pixels:
+                                P                                   
+                                  u,v V (u, v) ℓce Z(u, v), Y (u, v)
+                        LCE =            P                            ,         (3.10)
+                                            u,v V (u, v) + ϵ
+
+where ℓce (Z(u, v), Y (u, v)) = − log PY (u,v) (u, v) is the standard per-pixel cross-entropy, V
+is the validity mask of Eq. (3.2), and ϵ = 10−6 prevents division by zero in the degenerate
+case of a batch containing no valid pixels.
+
+3.8.2     Masked Dice Loss
+The Dice loss measures class-wise region overlap between the softmax prediction and the
+one-hot target, restricted to valid pixels:
+                                 K
+                                                           
+                              1 X 2 u,v Pk V (u, v) Ykoh V (u, v) + δ
+                                       P
+                LDice = 1 −                                          ,         (3.11)
+                             K k=1 u,v Pk V (u, v) + Ykoh V (u, v) + δ
+                                     P
+
+where Ykoh is the one-hot encoding of the target label map for class k, and δ = 1.0 is
+a Laplace smoothing constant that prevents division by zero for classes absent from a
+given batch. Because the Dice loss evaluates overlap proportionally within each class, it is
+comparatively insensitive to the pixel-count dominance of frequent classes, complementing
+the cross-entropy term.
+
+3.8.3     Combined Objective
+The final training objective is a weighted sum of the two terms:
+                     L = λCE LCE + λDice LDice ,       λCE = λDice = 0.5,                (3.12)
+where L is the sole quantity used for gradient computation; the individual terms are
+additionally logged for monitoring purposes.
+
+
+3.9      Training Strategy and Optimization
+3.9.1     Optimizer and Learning-Rate Schedule
+Network parameters θ are updated using the AdamW optimizer, which decouples weight
+decay from the gradient-based update:
+                                                         
+                                           m̂t
+                          θt+1 = θt − ηt √        + λwd θt ,                (3.13)
+                                          v̂t + ϵ
+
+                                              22
+where m̂t and v̂t are the bias-corrected first- and second-moment estimates of the gradient,
+ηt is the learning rate at step t, and λwd is the weight-decay coefficient. The learning rate
+follows a cosine annealing schedule over the total number of training epochs T :
+                                                                 
+                                     1                         t
+                        ηt = ηmin + 2 (ηmax − ηmin ) 1 + cos     π     ,               (3.14)
+                                                               T
+
+producing large update steps in early training and progressively finer updates as training
+proceeds.
+
+3.9.2     Mixed-Precision Training
+To reduce memory consumption and accelerate training, the forward pass, loss compu-
+tation, and backward pass are executed under automatic mixed precision, with gradient
+values scaled by a dynamic loss-scaling factor to prevent underflow of small gradients rep-
+resented in reduced (16-bit) floating-point precision. The scaled gradients are unscaled
+prior to the optimizer step, and the scaling factor is adaptively updated across iterations.
+
+3.9.3     Checkpointing
+Model validation is performed periodically (every two epochs) rather than after every
+training epoch, owing to the computational cost of full-set validation. The checkpoint
+corresponding to the highest observed validation mIoU is retained as the model of record
+for subsequent inference and evaluation, rather than the checkpoint from the final training
+epoch, which is not necessarily optimal.
+
+
+3.10       Hyperparameter Configuration
+The training configuration common to all benchmarked architectures is summarized in
+Table 3.1.
+
+                   Table 3.1: Training hyperparameter configuration
+        Hyperparameter               Value
+        Optimizer                    AdamW
+        Learning rate (ηmax )        1 × 10−4
+        Weight decay (λwd )          1 × 10−5
+        LR schedule                  Cosine annealing
+        Loss function                0.5 LCE + 0.5 LDice
+        Input patch size (training) 320 × 320
+        Input channels               4 (RGB + NIR)
+        Number of classes (K)        10
+        Precision                    Mixed (FP16/FP32) with gradient scaling
+        Validation frequency         Every 2 epochs
+        Checkpoint selection         Highest validation mIoU
+
+
+
+                                             23
+3.11       Validation Strategy and Evaluation Metric
+Because ground-truth annotations in the Agriculture-Vision dataset permit class overlap
+at a given pixel (Section 3.2), a standard mutually-exclusive mIoU formulation is not
+directly applicable. The evaluation protocol therefore reimplements the overlap-aware
+scoring rule associated with the Agriculture-Vision challenge: for a predicted class x at a
+pixel whose ground-truth label set is Yset , the prediction is counted as a true positive for
+class x if x ∈ Yset ; otherwise, it is counted as a false negative for every class in Yset and
+a false positive for x. Aggregating these counts over the validation set yields a confusion
+matrix M ∈ N K×K , from which the per-class IoU is computed as
+                                                TPc
+                                 IoUc =                   ,                            (3.15)
+                                          TPc + FPc + FNc
+and the overall metric is the mean, excluding undefined (not-a-number) entries, over all
+classes:
+                                           1 X
+                                 mIoU = ′           IoUc ,                       (3.16)
+                                          |K | c∈K′
+where K′ is the subset of classes with a defined IoU in the current validation pass. Per-
+class IoU is logged at every validation epoch to expose class-specific weaknesses that a
+single aggregate score would otherwise obscure. Validation loss is additionally tracked in
+parallel with training loss to monitor overfitting.
+
+
+3.12       Inference Pipeline and Anomaly Map Genera-
+           tion
+At inference time, an input RGB-NIR tile is preprocessed identically to Section 3.3 (multi-
+spectral fusion, normalization, tensor conversion), without stochastic augmentation. The
+trained network fθ produces the logit tensor Z of Eq. (3.8), and the dense anomaly map Ŷ
+is obtained by per-pixel arg-max decoding over the softmax class-probability distribution
+of Eq. (3.9):
+                                Ŷ (u, v) = arg max Pk (u, v).                       (3.17)
+                                           k∈{1,...,K}
+
+The resulting integer-valued map assigns every pixel to either the background class or one
+of the nine anomaly categories, yielding a spatially explicit anomaly localization output
+rather than a single scalar anomaly score. Predictions restricted to valid farmland pixels
+(V (u, v) = 1) are exported in the dataset’s native submission format for downstream
+quantitative evaluation and qualitative visual inspection.
+
+
+3.13       Algorithm Workflow
+Algorithm 1 summarizes the end-to-end training and validation workflow common to all
+benchmarked segmentation architectures.
+
+
+
+
+                                              24
+Algorithm 1 Training and Validation Workflow for Multi-Class Farmland Anomaly
+Segmentation
+Require: Pretrained backbone fθ , training set Dtrain , validation set Dval , epochs T
+ 1: Adapt first layer of fθ to 4 input channels via Eq. (3.6)
+ 2: Initialize AdamW optimizer, cosine-annealing scheduler, mixed-precision gradient
+    scaler
+ 3: best mIoU ← 0
+ 4: for t = 1 to T do
+ 5:   for each mini-batch (I,˜ Y, V ) sampled via weighted sampler from Dtrain do
+ 6:        ˜
+         (I, Y, V ) ← Augment(I,˜ Y, V ) {Section 3.4}
+ 7:      Z ← fθ (I)˜ {Eq. (3.8)}
+ 8:      L ← λCE LCE (Z, Y, V ) + λDice LDice (Z, Y, V )
+ 9:      Backpropagate L under mixed precision; update θ
+10:   end for
+11:   Update learning rate via cosine schedule (Eq. (3.14))
+12:   if t mod 2 = 0 or t = T then
+13:      Compute Ŷ for Dval via Eq. (3.17)
+14:      Compute confusion matrix M and mIoU via Eqs. (3.15)–(3.16)
+15:      if mIoU > best mIoU then
+16:         best mIoU ← mIoU; save checkpoint θ
+17:      end if
+18:   end if
+19: end for
+20: return best checkpoint θ ∗
+
+
+    This unified workflow is instantiated identically for the U-Net (EfficientNet-B3), DeepLabV3+
+(ResNet-50), and PSPNet (ResNet-50) architectures described in Section 3.6, ensuring
+that the resulting comparative performance differences (reported in Chapter 4) are at-
+tributable to architectural design choices rather than to inconsistencies in data handling,
+optimization, or evaluation protocol.
+
+
+
+
+                                           25
+Results
+
+This section presents and analyzes the performance of the segmentation architectures —
+U-Net, DeepLabV3+ and PSPNet used for multi-class farmland anomaly detection on
+RGB-NIR aerial imagery from the Agriculture-Vision dataset. The models were evaluated
+using the challenge’s overlap-aware mean Intersection-over-Union (mIoU) metric, along
+with per-class IoU. Each model was trained on the same 4-channel (RGB+NIR) input,
+using a combined Dice + Cross-Entropy loss, with pretrained ImageNet encoder weights.
+
+
+4.1     Performance Comparison
+
+  Model                      Encoder                Best Val mIoU                 Epochs
+  U-Net                   EfficientNet-B3                0.4206                     12
+  DeepLabV3+                 ResNet50                    0.4290                     12
+  PSPNet                     ResNet50                    0.3576                     10
+
+Table 4.1: Performance comparison of segmentation architectures on farmland anomaly
+detection
+
+Among all models, DeepLabV3+ exhibited the best performance with the highest val-
+idation mIoU of 0.4290, while PSPNet showed comparatively weaker performance.
+DeepLabV3+’s dilated convolutions provided a modest improvement over the plain U-
+Net for multi-scale anomaly patterns
+
+
+
+
+                                         26
+Validation mIoU
+                   1
+
+
+                  0.5          0.42                         0.43                 0.36
+
+                   0
+
+                              U-Net                  DeepLabV3+                PSPNet
+                                                     Best Val mIoU
+
+                   Figure 4.1: Validation mIoU Comparison Across Segmentation Architectures
+
+
+4.2                     Per-Class Performance
+Since farmland anomaly classes are severely imbalanced (from ˜39% of pixels for drydown
+down to under 1% for storm damage), overall mIoU alone does not fully characterize
+model behavior. Table 4.2 reports the per-class IoU for the best-performing model,
+DeepLabV3+.
+
+                                        Class                      IoU
+                                        background                 0.7316
+                                        double plant               0.2447
+                                        drydown                    0.5880
+                                        endrow                     0.1369
+                                        nutrient deficiency        0.4008
+                                        planter skip               0.3836
+                                        storm damage               0.4046
+                                        water                      0.5474
+                                        waterway                   0.4332
+                                        weed cluster               0.4196
+
+                         Table 4.2: Per-class IoU for the best model (DeepLabV3+)
+
+    The background class consistently achieves the highest IoU, as expected given its
+dominant pixel share. Rare classes such as storm damage and planter skip — despite
+class-weighted sampling and Dice loss to counter imbalance — remain the most challeng-
+ing, reflecting the limited number of training examples available for these patterns.
+
+
+
+
+                                                       27
+4.3      Training Performance Visualization
+The training and validation behavior of DeepLabV3+, the best-performing architecture
+in this study, is documented in Figure 4.2, which reproduces the training log for the
+final epochs. The log records the combined cross-entropy–Dice training loss alongside
+the validation mIoU computed every second epoch, together with the full per-class IoU
+breakdown at the best checkpoint (epoch 12, val mIoU = 0.4290). Validation mIoU
+increases steadily up to the final epoch with no indication of divergence from the training
+loss, suggesting the model has not overfit on the 20,000-image training subset within the
+12-epoch budget used.
+
+
+
+
+Figure 4.2: DeepLabV3+: training log excerpt showing per-epoch loss and validation
+mIoU, and the per-class IoU breakdown at the best checkpoint (epoch 12)
+
+
+4.4      Prediction Analysis
+4.4.1     Qualitative Error Analysis
+Beyond aggregate and per-class IoU, visual inspection of individual predictions reveals
+failure modes that pixel-count-based metrics alone do not fully capture. Figure 4.3 shows
+a representative validation tile containing double plant and planter skip anomalies:
+the model correctly localizes both annotated regions, but it additionally predicts a spu-
+rious endrow region and a small spurious weed cluster sliver that are absent from the
+ground truth. This kind of over-prediction is consistent with the class-imbalance-aware
+weighted sampling strategy described in Section 3.5, which biases the model toward a
+greater willingness to predict rare classes such as endrow, occasionally at the cost of false
+positives on background regions that superficially resemble them.
+
+
+                                             28
+Figure 4.3: Representative validation prediction showing correct localization of
+double plant and planter skip, alongside a spurious endrow over-prediction not
+present in the ground truth
+
+
+4.4.2    Visual Inspection of Predictions
+To qualitatively assess performance on a cleaner case, Figure 4.4 shows a second repre-
+sentative validation tile alongside its ground-truth annotation and the model’s predicted
+segmentation map. The predicted planter skip region closely matches the ground-truth
+boundary in both shape and extent, with only a small stray fragment of nutrient deficiency
+predicted near the left edge of the tile. This illustrates that, for anomaly patterns with
+a clear and well-defined visual signature, the segmentation pipeline produces predictions
+that align closely with the human annotation despite the limited size of the training
+subset.
+
+
+
+
+Figure 4.4: Original RGB image, ground truth, and predicted segmentation map for a
+validation tile containing a planter skip anomaly
+
+
+
+
+                                         29
+Conclusion
+
+5.1     Summary
+This project explored the development of a deep learning-based semantic segmenta-
+tion pipeline for multi-class farmland anomaly detection using RGB-NIR aerial imagery.
+Through preprocessing and fusion of RGB and Near-Infra-Red channels into a unified
+4-channel input, and application of transfer learning with pretrained convolutional en-
+coders, we conducted a comparative study evaluating three segmentation architectures
+— U-Net, DeepLabV3+, and PSPNet — on the Agriculture-Vision dataset.
+
+
+5.2     Findings
+Among the three architectures, DeepLabV3+ achieved the best overall performance with
+a validation mIoU of 0.4290, followed closely by U-Net at 0.4206, while PSPNet trailed
+at 0.3576. The evaluation showed that:
+   • All three architectures were able to learn meaningful spatial patterns distinguishing
+     farmland anomalies from background regions, with background IoU consistently the
+     highest across models.
+   • DeepLabV3+’s dilated convolutions and multi-scale ASPP module provided a mod-
+     est but consistent improvement over the plain encoder-decoder design of U-Net,
+     particularly for anomalies with variable spatial extent.
+   • Severe class imbalance in the dataset — ranging from ˜39% of pixels for drydown
+     to under 1% for storm damage — remained the dominant challenge; class-weighted
+     sampling and Dice loss improved rare-class learning but did not fully close the gap
+     with dominant classes.
+   • Qualitative visualization of predictions supported the quantitative per-class IoU re-
+     sults, revealing that the model localizes well-defined anomalies (e.g. planter skip)
+     closely to ground truth, while occasionally over-predicting rare classes such as
+     endrow on background regions with a superficially similar appearance.
+
+
+5.3     Limitations
+   • The models were trained on a 20,000-image subset of the full Agriculture-Vision
+     dataset for a limited number of epochs (10–12), which may have constrained final
+
+                                           30
+      convergence and the ceiling on achievable mIoU.
+
+   • No extensive fine-tuning or hyperparameter search (learning rate schedules, loss-
+     weighting ratios, encoder depth) was conducted beyond the initial configuration.
+
+   • Rare classes such as storm damage and planter skip had very few training exam-
+     ples, limiting how well any architecture could learn their visual signature regardless
+     of class-weighting strategy.
+
+   • Transformer-based architectures (e.g. SegFormer) were considered but not included
+     in the final comparison within the project timeline, leaving the CNN-vs-Transformer
+     comparison for future work.
+
+
+5.4     Future Work
+To further enhance the robustness and accuracy of farmland anomaly segmentation, the
+following directions are suggested:
+
+   • Scale up training to the full ˜94K-image Agriculture-Vision dataset with a longer
+     training schedule to assess whether performance gaps between architectures widen
+     or narrow with more data.
+
+   • Complete the benchmark with transformer-based architectures such as SegFormer
+     to evaluate whether global self-attention improves detection of large, diffuse anoma-
+     lies like drydown relative to CNN-based encoders.
+
+   • Explore targeted strategies for rare-class performance, such as synthetic oversam-
+     pling, focal loss variants, or two-stage detection-then-segmentation pipelines for
+     classes like storm damage and planter skip.
+
+   • Investigate model explainability using tools such as Grad-CAM or attention-map
+     visualization to better understand which spectral and spatial cues drive each archi-
+     tecture’s predictions.
+
+   • Package the best-performing model into a lightweight inference pipeline (e.g. ONNX
+     export with a FastAPI service) for deployment in real-world precision agriculture
+     workflows, as outlined in the original project proposal.
+
+
+5.5     Conclusion
+The findings demonstrate that deep learning-based semantic segmentation, particularly
+transfer learning using CNN encoder-decoder architectures such as DeepLabV3+, is ef-
+fective in localizing multiple types of farmland anomalies from RGB-NIR aerial imagery.
+This approach has significant potential applications in precision agriculture, enabling
+automated, scalable monitoring of crop health in place of slow and error-prone manual
+field inspection. With a larger training dataset, extended fine-tuning, and inclusion of
+transformer-based architectures, such systems could be developed into deployable tools
+for real-world agricultural decision-making.
+
+
+
+                                            31
+Bibliography
+
+ [1] M. T. Chiu et al., ”Agriculture-Vision: A Large Aerial Image Database for Agricul-
+     tural Pattern Analysis,” in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.
+     (CVPR), 2020.
+
+ [2] O. Ronneberger, P. Fischer, and T. Brox, ”U-Net: Convolutional Networks for
+     Biomedical Image Segmentation,” in Proc. Int. Conf. Med. Image Comput. Comput.-
+     Assist. Intervent. (MICCAI), 2015, pp. 234–241.
+
+ [3] H. Zhao, J. Shi, X. Qi, X. Wang, and J. Jia, ”Pyramid Scene Parsing Network,” in
+     Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR), 2017, pp. 2881–2890.
+
+ [4] L.-C. Chen, Y. Zhu, G. Papandreou, F. Schroff, and H. Adam, ”Encoder-Decoder
+     with Atrous Separable Convolution for Semantic Image Segmentation,” in Proc. Eur.
+     Conf. Comput. Vis. (ECCV), 2018, pp. 801–818.
+
+ [5] K. He, X. Zhang, S. Ren, and J. Sun, ”Deep Residual Learning for Image Recog-
+     nition,” in Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR), 2016, pp.
+     770–778.
+
+ [6] M. Tan and Q. Le, ”EfficientNet: Rethinking Model Scaling for Convolutional Neural
+     Networks,” in Proc. 36th Int. Conf. Mach. Learn. (ICML), 2019, pp. 6105–6114.
+
+ [7] F. Milletari, N. Navab, and S.-A. Ahmadi, ”V-Net: Fully Convolutional Neural
+     Networks for Volumetric Medical Image Segmentation,” in Proc. 4th Int. Conf. 3D
+     Vis. (3DV), 2016, pp. 565–571.
+
+ [8] T.-Y. Lin, P. Goyal, R. Girshick, K. He, and P. Dollár, ”Focal Loss for Dense Object
+     Detection,” in Proc. IEEE Int. Conf. Comput. Vis. (ICCV), 2017, pp. 2999–3007.
+
+ [9] A. Kamilaris and F. X. Prenafeta-Boldú, ”Deep Learning in Agriculture: A Survey,”
+     Computers and Electronics in Agriculture, vol. 147, pp. 70–90, 2018.
+
+[10] E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, and P. Luo, ”SegFormer:
+     Simple and Efficient Design for Semantic Segmentation with Transformers,” in Ad-
+     vances in Neural Information Processing Systems (NeurIPS), vol. 34, 2021, pp.
+     12077–12090.
+
+[11] A. Buslaev, V. I. Iglovikov, E. Khvedchenya, A. Parinov, M. Druzhinin, and A. A.
+     Kalinin, ”Albumentations: Fast and Flexible Image Augmentations,” Information,
+     vol. 11, no. 2, p. 125, 2020.
+
+
+
+                                           32
+[12] A. Paszke et al., ”PyTorch: An Imperative Style, High-Performance Deep Learning
+     Library,” in Advances in Neural Information Processing Systems (NeurIPS), vol. 32,
+     2019.
+[13] P. Iakubovskii, ”Segmentation Models PyTorch,” GitHub repository, 2019. [Online].
+     Available: https://github.com/qubvel/segmentation_models.pytorch
+[14] M. T. Chiu et al., ”Agriculture-Vision: A Large Aerial Image Database for Agricul-
+     tural Pattern Analysis,” in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.
+     (CVPR), 2020.
+[15] O. Ronneberger, P. Fischer, and T. Brox, ”U-Net: Convolutional Networks for
+     Biomedical Image Segmentation,” in Proc. Int. Conf. Med. Image Comput. Comput.-
+     Assist. Intervent. (MICCAI), 2015, pp. 234–241.
+[16] H. Zhao, J. Shi, X. Qi, X. Wang, and J. Jia, ”Pyramid Scene Parsing Network,” in
+     Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR), 2017, pp. 2881–2890.
+[17] L.-C. Chen, Y. Zhu, G. Papandreou, F. Schroff, and H. Adam, ”Encoder-Decoder
+     with Atrous Separable Convolution for Semantic Image Segmentation,” in Proc. Eur.
+     Conf. Comput. Vis. (ECCV), 2018, pp. 801–818.
+[18] K. He, X. Zhang, S. Ren, and J. Sun, ”Deep Residual Learning for Image Recog-
+     nition,” in Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR), 2016, pp.
+     770–778.
+[19] M. Tan and Q. Le, ”EfficientNet: Rethinking Model Scaling for Convolutional Neural
+     Networks,” in Proc. 36th Int. Conf. Mach. Learn. (ICML), 2019, pp. 6105–6114.
+[20] F. Milletari, N. Navab, and S.-A. Ahmadi, ”V-Net: Fully Convolutional Neural
+     Networks for Volumetric Medical Image Segmentation,” in Proc. 4th Int. Conf. 3D
+     Vis. (3DV), 2016, pp. 565–571.
+[21] T.-Y. Lin, P. Goyal, R. Girshick, K. He, and P. Dollár, ”Focal Loss for Dense Object
+     Detection,” in Proc. IEEE Int. Conf. Comput. Vis. (ICCV), 2017, pp. 2999–3007.
+[22] A. Kamilaris and F. X. Prenafeta-Boldú, ”Deep Learning in Agriculture: A Survey,”
+     Computers and Electronics in Agriculture, vol. 147, pp. 70–90, 2018.
+[23] E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, and P. Luo, ”SegFormer:
+     Simple and Efficient Design for Semantic Segmentation with Transformers,” in Ad-
+     vances in Neural Information Processing Systems (NeurIPS), vol. 34, 2021, pp.
+     12077–12090.
+[24] A. Buslaev, V. I. Iglovikov, E. Khvedchenya, A. Parinov, M. Druzhinin, and A. A.
+     Kalinin, ”Albumentations: Fast and Flexible Image Augmentations,” Information,
+     vol. 11, no. 2, p. 125, 2020.
+[25] A. Paszke et al., ”PyTorch: An Imperative Style, High-Performance Deep Learning
+     Library,” in Advances in Neural Information Processing Systems (NeurIPS), vol. 32,
+     2019.
+[26] P. Iakubovskii, ”Segmentation Models PyTorch,” GitHub repository, 2019. [Online].
+     Available: https://github.com/qubvel/segmentation_models.pytorch
+
+
+                                           33
+

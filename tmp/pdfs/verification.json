@@ -1,0 +1,146 @@
+{
+  "output": "C:\\AI_ML\\Deep Learning\\farmland-anomaly-detection\\output\\pdf\\Idea_Lab_Report_Condensed_22_Pages.pdf",
+  "page_count": 22,
+  "results_pixel_identical_pages": [
+    16,
+    17,
+    18,
+    19
+  ],
+  "generated_page_layout": [
+    {
+      "title": "Contents",
+      "bottom": 145.7
+    },
+    {
+      "title": "Introduction",
+      "bottom": 117.3
+    },
+    {
+      "title": "Literature: background and architectures",
+      "bottom": 87.3
+    },
+    {
+      "title": "Literature: losses, tools and related work",
+      "bottom": 67.0
+    },
+    {
+      "title": "Methodology: pipeline and data",
+      "bottom": 154.8
+    },
+    {
+      "title": "Methodology: preprocessing and augmentation",
+      "bottom": 77.1
+    },
+    {
+      "title": "Methodology: sampling and architectures",
+      "bottom": 148.2
+    },
+    {
+      "title": "Methodology: forward pass and losses",
+      "bottom": 95.5
+    },
+    {
+      "title": "Methodology: optimization and hyperparameters",
+      "bottom": 58.7
+    },
+    {
+      "title": "Methodology: evaluation and algorithm",
+      "bottom": 180.0
+    },
+    {
+      "title": "Bibliography",
+      "bottom": 244.9
+    }
+  ],
+  "page_mapping": [
+    {
+      "kind": "original",
+      "page": 1
+    },
+    {
+      "kind": "original",
+      "page": 2
+    },
+    {
+      "kind": "original",
+      "page": 3
+    },
+    {
+      "kind": "original",
+      "page": 4
+    },
+    {
+      "kind": "original",
+      "page": 5
+    },
+    {
+      "kind": "revised",
+      "section": "Contents"
+    },
+    {
+      "kind": "revised",
+      "section": "Introduction"
+    },
+    {
+      "kind": "revised",
+      "section": "Literature: background and architectures"
+    },
+    {
+      "kind": "revised",
+      "section": "Literature: losses, tools and related work"
+    },
+    {
+      "kind": "revised",
+      "section": "Methodology: pipeline and data"
+    },
+    {
+      "kind": "revised",
+      "section": "Methodology: preprocessing and augmentation"
+    },
+    {
+      "kind": "revised",
+      "section": "Methodology: sampling and architectures"
+    },
+    {
+      "kind": "revised",
+      "section": "Methodology: forward pass and losses"
+    },
+    {
+      "kind": "revised",
+      "section": "Methodology: optimization and hyperparameters"
+    },
+    {
+      "kind": "revised",
+      "section": "Methodology: evaluation and algorithm"
+    },
+    {
+      "kind": "original",
+      "page": 27
+    },
+    {
+      "kind": "original",
+      "page": 28
+    },
+    {
+      "kind": "original",
+      "page": 29
+    },
+    {
+      "kind": "original",
+      "page": 30
+    },
+    {
+      "kind": "original",
+      "page": 31
+    },
+    {
+      "kind": "original",
+      "page": 32
+    },
+    {
+      "kind": "revised",
+      "section": "Bibliography"
+    }
+  ]
+}
